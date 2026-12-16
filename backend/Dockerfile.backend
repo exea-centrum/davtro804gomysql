@@ -1,0 +1,22 @@
+# Multi-stage build for WinPro Go backend
+FROM golang:1.22-alpine AS builder
+WORKDIR /app
+RUN apk add --no-cache gcc g++ make
+COPY go.mod ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 GOOS=linux go build -o /server ./cmd/server
+
+FROM alpine:3.19
+RUN apk add --no-cache ca-certificates tzdata
+WORKDIR /app
+COPY --from=builder /server /server
+EXPOSE 8080
+ENV SERVER_ADDRESS=:8080
+ENV MYSQL_HOST=mysql
+ENV MYSQL_PORT=3306
+ENV MYSQL_USER=winpro
+ENV MYSQL_PASSWORD=winpro
+ENV MYSQL_DB=winpro
+ENV MYSQL_SSLMODE=disable
+CMD ["/server"]

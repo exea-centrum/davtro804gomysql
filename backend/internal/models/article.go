@@ -1,0 +1,92 @@
+package models
+
+// InfoArt maps from WinPro C++ structure InfoArt (data_struct.h).
+type Article struct {
+	Code         string   `db:"code" json:"code"`
+	Descriptio   string   `db:"descriptio" json:"descriptio"`
+	Codefou      string   `db:"codefou" json:"codefou"`
+	Categorie    string   `db:"categorie" json:"categorie"`
+	Unite        string   `db:"unite" json:"unite"`
+	Artfou       string   `db:"artfou" json:"artfou"`
+	Systeme      string   `db:"systeme" json:"systeme"`
+	Gencode      string   `db:"gencode" json:"gencode"`
+	Colis2       string   `db:"colis2" json:"colis2"`
+	Dxf          string   `db:"dxf" json:"dxf"`
+	Profil       [4]string `db:"profil" json:"profil"`
+	Barrette     [4]string `db:"barrette" json:"barrette"`
+	Stockoptim   string   `db:"stockoptim" json:"stockoptim"`
+	Stkpos       string   `db:"stkpos" json:"stkpos"`
+	Colis        string   `db:"colis" json:"colis"`
+	Imput        string   `db:"imput" json:"imput"`
+	Laque2       string   `db:"laque2" json:"laque2"`
+	Fichierbmp   string   `db:"fichierbmp" json:"fichierbmp"`
+	Largeurs     string   `db:"largeurs" json:"largeurs"`
+	Hauteurs     string   `db:"hauteurs" json:"hauteurs"`
+	Poste        string   `db:"poste" json:"poste"`
+
+	Horsstock   bool `db:"horsstock" json:"horsstock"`
+	Valorise    bool `db:"valorise" json:"valorise"`
+	Prixnet     bool `db:"prixnet" json:"prixnet"`
+	Dxfplan     bool `db:"dxfplan" json:"dxfplan"`
+	Dxfdoc      bool `db:"dxfdoc" json:"dxfdoc"`
+	Dxfpicture  bool `db:"dxfpicture" json:"dxfpicture"`
+	Atraduire   bool `db:"atraduire" json:"atraduire"`
+	Promo       bool `db:"promo" json:"promo"`
+	Delaicli    bool `db:"delaicli" json:"delaicli"`
+	Ne          bool `db:"ne" json:"ne"`
+	Alaquer     bool `db:"alaquer" json:"alaquer"`
+	Laquer1     bool `db:"laquer1" json:"laquer1"`
+	Laquer2     bool `db:"laquer2" json:"laquer2"`
+	Laquer3     bool `db:"laquer3" json:"laquer3"`
+	Compose     bool `db:"compose" json:"compose"`
+	Profcomp    bool `db:"profcomp" json:"profcomp"`
+	Inclcompos  bool `db:"inclcompos" json:"inclcompos"`
+	Desactive   bool `db:"desactive" json:"desactive"`
+	Surmesure   bool `db:"surmesure" json:"surmesure"`
+	Colisage    bool `db:"colisage" json:"colisage"`
+	Plan        bool `db:"plan" json:"plan"`
+	Controle    bool `db:"controle" json:"controle"`
+	Prepa       bool `db:"prepa" json:"prepa"`
+	Propcde     bool `db:"propcde" json:"propcde"`
+	Sansclr     bool `db:"sansclr" json:"sansclr"`
+	Necover     bool `db:"necover" json:"necover"`
+	Valcover    bool `db:"valcover" json:"valcover"`
+	Xml         bool `db:"xml" json:"xml"`
+
+	Periode     int    `db:"periode" json:"periode"`
+	Typeprix    int    `db:"typeprix" json:"typeprix"`
+	Catcas      int    `db:"catcas" json:"catcas"`
+	Nbarrette   [4]int  `db:"nbarrette" json:"nbarrette"`
+	Netiq       int    `db:"netiq" json:"netiq"`
+	Artnegoce   int    `db:"artnegoce" json:"artnegoce"`
+	Societe     int    `db:"societe" json:"societe"`
+	Lmin        int    `db:"lmin" json:"lmin"`
+	Hmin        int    `db:"hmin" json:"hmin"`
+	Typmin      int    `db:"typmin" json:"typmin"`
+
+	Prcourant   float64 `db:"prcourant" json:"prcourant"`
+	Prtarif     float64 `db:"prtarif" json:"prtarif"`
+	Stkmin      [12]float64 `db:"stkmin" json:"stkmin"`
+	Stkmax      [12]float64 `db:"stkmax" json:"stkmax"`
+	Poids       float64 `db:"poids" json:"poids"`
+	Prccolis    float64 `db:"prccolis" json:"prccolis"`
+	Prccolis2   float64 `db:"prccolis2" json:"prccolis2"`
+	Pv1         float64 `db:"pv1" json:"pv1"`
+	Pv2         float64 `db:"pv2" json:"pv2"`
+	Pv3         float64 `db:"pv3" json:"pv3"`
+	Qte2        float64 `db:"qte2" json:"qte2"`
+	Qte3        float64 `db:"qte3" json:"qte3"`
+	Dimension   float64 `db:"dimension" json:"dimension"`
+	Coeffcas    float64 `db:"coeffcas" json:"coeffcas"`
+	Marge       float64 `db:"marge" json:"marge"`
+	Perte       float64 `db:"perte" json:"perte"`
+	Forfait1    float64 `db:"forfait1" json:"forfait1"`
+	Qlaq2       float64 `db:"qlaq2" json:"qlaq2"`
+	Prixkg      float64 `db:"prixkg" json:"prixkg"`
+	Coeffres    float64 `db:"coeffres" json:"coeffres"`
+	Prixalu     float64 `db:"prixalu" json:"prixalu"`
+	Pv1cover    float64 `db:"pv1cover" json:"pv1cover"`
+	Forf1cover  float64 `db:"forf1cover" json:"forf1cover"`
+	Libre1      float64 `db:"libre1" json:"libre1"`
+	Libre2      string  `db:"libre2" json:"libre2"`
+}
