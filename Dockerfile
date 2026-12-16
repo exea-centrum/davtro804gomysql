@@ -16,7 +16,7 @@ ENV SERVER_ADDRESS=:8080
 ENV MYSQL_HOST=mysql
 ENV MYSQL_PORT=3306
 ENV MYSQL_USER=davtro
-ENV MYSQL_PASSWORD=davtro
 ENV MYSQL_DB=davtro
 ENV MYSQL_SSLMODE=disable
+# MYSQL_PASSWORD is intentionally NOT set here (sensitive data). Injected at runtime via K8s Secret / docker-compose.
 CMD ["/server"]
