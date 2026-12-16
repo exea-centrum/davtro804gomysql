@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: davtro-frontend
-  namespace: davtro
+  namespace: davtro804gomysql
   labels:
     app: davtro-frontend
 spec:

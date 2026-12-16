@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: davtro
+  name: davtro804gomysql
   labels:
-    name: davtro
-    app: davtrogomysql
+    app: davtro804gomysql
+    istio-injection: enabled

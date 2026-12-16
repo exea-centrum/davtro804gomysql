@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: mysql
-  namespace: davtro
+  namespace: davtro804gomysql
   labels:
     app: mysql
 spec:
@@ -14,30 +14,46 @@ spec:
     metadata:
       labels:
         app: mysql
+      annotations:
+        proxy.istio.io/config: '{ "holdApplicationUntilProxyStarts": true }'
+        vault.hashicorp.com/agent-inject: "true"
+        vault.hashicorp.com/role: davtro-mysql
+        vault.hashicorp.com/service: http://vault.vault-system.svc:8200
+        vault.hashicorp.com/agent-inject-secret-mysql-password: kv/data/davtro804gomysql/mysql-app
+        vault.hashicorp.com/agent-inject-template-mysql-password: |
+          {{- with secret "kv/data/davtro804gomysql/mysql-app" -}}
+          {{ .Data.data.password }}
+          {{- end -}}
+        vault.hashicorp.com/agent-inject-secret-mysql-root-password: kv/data/davtro804gomysql/mysql-root
+        vault.hashicorp.com/agent-inject-template-mysql-root-password: |
+          {{- with secret "kv/data/davtro804gomysql/mysql-root" -}}
+          {{ .Data.data.password }}
+          {{- end -}}
     spec:
+      serviceAccountName: davtro-mysql
       containers:
       - name: mysql
         image: mysql:8.0
         env:
-        - name: MYSQL_ROOT_PASSWORD
-          valueFrom:
-            secretKeyRef:
-              name: davtro-secret
-              key: MYSQL_ROOT_PASSWORD
         - name: MYSQL_DATABASE
-          value: "davtro"
+          valueFrom:
+            configMapKeyRef:
+              name: davtro-config
+              key: MYSQL_DB
         - name: MYSQL_USER
           valueFrom:
-            secretKeyRef:
-              name: davtro-secret
+            configMapKeyRef:
+              name: davtro-config
               key: MYSQL_USER
-        - name: MYSQL_PASSWORD
-          valueFrom:
-            secretKeyRef:
-              name: davtro-secret
-              key: MYSQL_PASSWORD
+        - name: MYSQL_PASSWORD_FILE
+          value: /vault/secrets/mysql-password
+        - name: MYSQL_ROOT_PASSWORD_FILE
+          value: /vault/secrets/mysql-root-password
         ports:
         - containerPort: 3306
+        volumeMounts:
+        - name: mysql-data
+          mountPath: /var/lib/mysql
         resources:
           requests:
             memory: "256Mi"
@@ -45,3 +61,7 @@ spec:
           limits:
             memory: "512Mi"
             cpu: "500m"
+      volumes:
+      - name: mysql-data
+        persistentVolumeClaim:
+          claimName: mysql-data

@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: davtro-backend
-  namespace: davtro
+  namespace: davtro804gomysql
   labels:
     app: davtro-backend
 spec:
@@ -14,7 +14,18 @@ spec:
     metadata:
       labels:
         app: davtro-backend
+      annotations:
+        proxy.istio.io/config: '{ "holdApplicationUntilProxyStarts": true }'
+        vault.hashicorp.com/agent-inject: "true"
+        vault.hashicorp.com/role: davtro-app
+        vault.hashicorp.com/service: http://vault.vault-system.svc:8200
+        vault.hashicorp.com/agent-inject-secret-mysql-password: kv/data/davtro804gomysql/mysql-app
+        vault.hashicorp.com/agent-inject-template-mysql-password: |
+          {{- with secret "kv/data/davtro804gomysql/mysql-app" -}}
+          {{ .Data.data.password }}
+          {{- end -}}
     spec:
+      serviceAccountName: davtro-backend
       containers:
       - name: backend
         image: ghcr.io/exea-centrum/davtro804gomysql:latest
@@ -24,44 +35,9 @@ spec:
         envFrom:
         - configMapRef:
             name: davtro-config
-        - secretRef:
-            name: davtro-secret
         env:
-        - name: MYSQL_HOST
-          valueFrom:
-            configMapRef:
-              name: davtro-config
-              key: MYSQL_HOST
-        - name: MYSQL_PORT
-          valueFrom:
-            configMapRef:
-              name: davtro-config
-              key: MYSQL_PORT
-        - name: MYSQL_DB
-          valueFrom:
-            configMapRef:
-              name: davtro-config
-              key: MYSQL_DB
-        - name: MYSQL_SSLMODE
-          valueFrom:
-            configMapRef:
-              name: davtro-config
-              key: MYSQL_SSLMODE
-        - name: MYSQL_USER
-          valueFrom:
-            secretKeyRef:
-              name: davtro-secret
-              key: MYSQL_USER
-        - name: MYSQL_PASSWORD
-          valueFrom:
-            secretKeyRef:
-              name: davtro-secret
-              key: MYSQL_PASSWORD
-        - name: SERVER_ADDRESS
-          valueFrom:
-            configMapRef:
-              name: davtro-config
-              key: SERVER_ADDRESS
+        - name: MYSQL_PASSWORD_FILE
+          value: /vault/secrets/mysql-password
         resources:
           requests:
             memory: "256Mi"

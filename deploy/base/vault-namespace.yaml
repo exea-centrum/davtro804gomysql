@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: vault-system
+  labels:
+    istio-injection: enabled
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: vault-system
+spec:
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: vault-injector
+  namespace: vault-system
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vault-agent-injector
+  portLevelMtls:
+    "8080":
+      mode: PERMISSIVE

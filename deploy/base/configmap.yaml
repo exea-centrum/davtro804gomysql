@@ -2,10 +2,11 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: davtro-config
-  namespace: davtro
+  namespace: davtro804gomysql
 data:
-  MYSQL_HOST: "mysql.davtro.svc.cluster.local"
+  MYSQL_HOST: "mysql"
   MYSQL_PORT: "3306"
   MYSQL_DB: "davtro"
+  MYSQL_USER: "davtro"
   MYSQL_SSLMODE: "disable"
   SERVER_ADDRESS: ":8080"

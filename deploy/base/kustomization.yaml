@@ -1,14 +1,16 @@
 resources:
   - namespace.yaml
+  - vault-namespace.yaml
+  - vault-auth-rbac.yaml
   - configmap.yaml
-  - secret.yaml
+  - mysql-pvc.yaml
   - mysql-deployment.yaml
   - mysql-service.yaml
-  - backend-deployment.yaml
   - backend-service.yaml
+  - backend-deployment.yaml
   - frontend-deployment.yaml
   - frontend-service.yaml
-  - ingress.yaml
+  - istio.yaml
   - hpa.yaml
   - networkpolicy.yaml
 images:
