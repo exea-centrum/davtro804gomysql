@@ -8,7 +8,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://ghp_5OHbeIOEGZ7@github.com/exea-centrum/davtro804gomysql.git
+    repoURL: https://github.com/exea-centrum/davtro804gomysql.git
     targetRevision: main
     path: deploy/overlays/prod
   destination:
