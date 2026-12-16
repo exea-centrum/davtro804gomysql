@@ -1,19 +1,19 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: winpro
+  name: davtro
   namespace: argocd
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
   project: default
   source:
-    repoURL: https://github.com/winpro-go-ts/winpro-go-ts.git
+    repoURL: https://github.com/exea-centrum/davtro804gomysql.git
     targetRevision: HEAD
-    path: deploy/k8s
+    path: deploy/overlays/prod
   destination:
     server: https://kubernetes.default.svc
-    namespace: winpro
+    namespace: davtro
   syncPolicy:
     automated:
       prune: true

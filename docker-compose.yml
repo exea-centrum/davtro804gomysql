@@ -6,14 +6,13 @@ services:
     restart: always
     environment:
       MYSQL_ROOT_PASSWORD: rootpass
-      MYSQL_DATABASE: winpro
-      MYSQL_USER: winpro
-      MYSQL_PASSWORD: winpro
+      MYSQL_DATABASE: davtro
+      MYSQL_USER: davtro
+      MYSQL_PASSWORD: davtro
     ports:
       - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
-      - ./deploy/mysql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpass"]
       interval: 10s
@@ -23,7 +22,7 @@ services:
   backend:
     build:
       context: .
-      dockerfile: backend/Dockerfile.backend
+      dockerfile: ./Dockerfile
     restart: always
     depends_on:
       mysql:
@@ -31,9 +30,9 @@ services:
     environment:
       MYSQL_HOST: mysql
       MYSQL_PORT: 3306
-      MYSQL_USER: winpro
-      MYSQL_PASSWORD: winpro
-      MYSQL_DB: winpro
+      MYSQL_USER: davtro
+      MYSQL_PASSWORD: davtro
+      MYSQL_DB: davtro
       MYSQL_SSLMODE: disable
       SERVER_ADDRESS: :8080
     ports:
@@ -42,7 +41,7 @@ services:
   frontend:
     build:
       context: .
-      dockerfile: frontend/Dockerfile.frontend
+      dockerfile: ./web-ui/Dockerfile
     restart: always
     depends_on:
       - backend

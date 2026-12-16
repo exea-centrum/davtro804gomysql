@@ -1,0 +1,20 @@
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - secret.yaml
+  - mysql-deployment.yaml
+  - mysql-service.yaml
+  - backend-deployment.yaml
+  - backend-service.yaml
+  - frontend-deployment.yaml
+  - frontend-service.yaml
+  - ingress.yaml
+  - hpa.yaml
+  - networkpolicy.yaml
+images:
+  - name: ghcr.io/exea-centrum/davtro804gomysql
+    newName: ghcr.io/exea-centrum/davtro804gomysql
+    newTag: latest
+  - name: ghcr.io/exea-centrum/davtro804gomysql-ui
+    newName: ghcr.io/exea-centrum/davtro804gomysql-ui
+    newTag: latest

@@ -1,0 +1,9 @@
+resources:
+  - ../../base
+images:
+  - name: ghcr.io/exea-centrum/davtro804gomysql
+    newName: ghcr.io/exea-centrum/davtro804gomysql
+    newTag: latest
+  - name: ghcr.io/exea-centrum/davtro804gomysql-ui
+    newName: ghcr.io/exea-centrum/davtro804gomysql-ui
+    newTag: latest

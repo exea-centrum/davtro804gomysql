@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: davtro-frontend
+  namespace: davtro
+  labels:
+    app: davtro-frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: davtro-frontend
+  template:
+    metadata:
+      labels:
+        app: davtro-frontend
+    spec:
+      containers:
+      - name: frontend
+        image: ghcr.io/exea-centrum/davtro804gomysql-ui:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "250m"
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 15
+          periodSeconds: 10
