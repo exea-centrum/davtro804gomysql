@@ -28,3 +28,4 @@ spec:
       - CreateNamespace=true
       - PrunePropagationPolicy=foreground
       - Replace=true
+      
