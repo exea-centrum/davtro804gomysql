@@ -17,6 +17,8 @@ spec:
       labels:
         app: davtro-frontend
     spec:
+      imagePullSecrets:
+      - name: ghcr-secret
       containers:
       - name: frontend
         image: ghcr.io/exea-centrum/davtro804gomysql-ui:latest
