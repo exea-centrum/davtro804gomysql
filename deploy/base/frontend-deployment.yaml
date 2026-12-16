@@ -6,6 +6,8 @@ metadata:
   labels:
     app: davtro-frontend
 spec:
+  imagePullSecrets:
+  - name: ghcr-secret
   replicas: 2
   selector:
     matchLabels:

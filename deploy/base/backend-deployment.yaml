@@ -25,7 +25,9 @@ spec:
           {{ .Data.data.password }}
           {{- end -}}
     spec:
-      serviceAccountName: davtro-backend
+      imagePullSecrets:
+  - name: ghcr-secret
+  serviceAccountName: davtro-backend
       containers:
       - name: backend
         image: ghcr.io/exea-centrum/davtro804gomysql:latest
