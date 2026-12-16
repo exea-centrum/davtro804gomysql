@@ -3,10 +3,12 @@ kind: Application
 metadata:
   name: davtro804gomysql
   namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-options: Replace
 spec:
   project: default
   source:
-    repoURL: https://github.com/exea-centrum/davtro804gomysql.git
+    repoURL: https://ghp_5OHbeIOEGZ7@github.com/exea-centrum/davtro804gomysql.git
     targetRevision: main
     path: deploy/overlays/prod
   destination:
@@ -18,3 +20,5 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
+      - Prune=true
+      - RespectIgnoreDifferences=false
