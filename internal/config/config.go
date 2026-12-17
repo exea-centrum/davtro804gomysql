@@ -38,7 +38,7 @@ func Load() (*Config, error) {
 			User:     getEnv("MYSQL_USER", "davtro"),
 			Password: password,
 			DBName:   getEnv("MYSQL_DB", "davtro"),
-			SSLMode:  getEnv("MYSQL_SSLMODE", "disable"),
+			SSLMode:  getEnv("MYSQL_SSLMODE", "false"),
 		},
 		Server: ServerConfig{
 			Address: getEnv("SERVER_ADDRESS", ":8080"),
