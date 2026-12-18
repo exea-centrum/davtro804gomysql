@@ -17,7 +17,6 @@ spec:
         injector:
           enabled: true
           replicas: 2
-          externalVaultAddr: https://vault.vault-system.svc:8203
         server:
           dataStorage:
             enabled: true
