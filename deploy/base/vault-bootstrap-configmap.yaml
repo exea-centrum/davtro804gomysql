@@ -126,7 +126,7 @@ data:
     
     # Create policies
     echo "Creating policies..."
-    vault policy write davtro-mysql - <<'EOF'
+    vault policy write davtro-mysql - <<'POLICY_EOF'
 path "kv/data/davtro804gomysql/mysql-app" {
   capabilities = ["read"]
 }
@@ -136,9 +136,9 @@ path "kv/data/davtro804gomysql/mysql-root" {
 path "database/creds/davtro-app-rw" {
   capabilities = ["read"]
 }
-EOF
+POLICY_EOF
     
-    vault policy write davtro-app - <<'EOF'
+    vault policy write davtro-app - <<'POLICY_EOF'
 path "kv/data/davtro804gomysql/mysql-app" {
   capabilities = ["read"]
 }
@@ -154,9 +154,9 @@ path "transit/decrypt/mysql-backup" {
 path "pki_int/issue/davtro-dot" {
   capabilities = ["create", "update"]
 }
-EOF
+POLICY_EOF
     
-    vault policy write davtro-bootstrap - <<'EOF'
+    vault policy write davtro-bootstrap - <<'POLICY_EOF'
 path "kv/*" {
   capabilities = ["create", "read", "update", "delete", "list"]
 }
@@ -175,7 +175,7 @@ path "sys/mounts/*" {
 path "auth/*" {
   capabilities = ["create", "read", "update", "delete", "list"]
 }
-EOF
+POLICY_EOF
     
     # Enable Kubernetes auth
     if ! vault auth list -format=json | jq -e '."kubernetes/"' >/dev/null; then
