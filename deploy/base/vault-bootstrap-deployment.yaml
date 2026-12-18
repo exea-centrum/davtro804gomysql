@@ -36,10 +36,17 @@ spec:
           exit 1
       containers:
       - name: bootstrap
-        image: hashicorp/vault:1.15
+        image: alpine:latest
         command: ["/bin/sh", "-c"]
         args:
         - |
+          apk add --no-cache jq curl unzip
+          curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+          chmod +x kubectl
+          mv kubectl /usr/local/bin/
+          curl -LO "https://releases.hashicorp.com/vault/1.15.0/vault_1.15.0_linux_amd64.zip"
+          unzip vault_1.15.0_linux_amd64.zip -d /usr/local/bin/
+          rm vault_1.15.0_linux_amd64.zip
           # Self-heal loop: run bootstrap every 60 seconds
           while true; do
             echo "=== $(date) Running vault bootstrap ==="
@@ -49,7 +56,7 @@ spec:
           done
         env:
         - name: VAULT_ADDR
-          value: "https://vault.vault-system.svc:8203"
+          value: "http://vault.vault-system.svc:8200"
         - name: VAULT_SKIP_VERIFY
           value: "true"
         volumeMounts:
