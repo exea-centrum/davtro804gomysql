@@ -1,0 +1,239 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vault-bootstrap-sql
+  namespace: davtro804gomysql
+data:
+  bootstrap.sh: |
+    #!/bin/bash
+    set -euo pipefail
+    
+    export VAULT_ADDR="https://vault.vault-system.svc:8203"
+    export VAULT_SKIP_VERIFY="true"
+    export VAULT_NAMESPACE=""
+    
+    echo "=== Vault Bootstrap Starting ==="
+    
+    # Wait for Vault to be ready
+    for i in {1..60}; do
+      if vault status -format=json 2>/dev/null | jq -e '.initialized' >/dev/null; then
+        echo "Vault is reachable"
+        break
+      fi
+      echo "Waiting for Vault... ($i/60)"
+      sleep 5
+    done
+    
+    # Check if initialized
+    INIT_STATUS=$(vault status -format=json 2>/dev/null | jq -r '.initialized // false')
+    SEALED_STATUS=$(vault status -format=json 2>/dev/null | jq -r '.sealed // true')
+    
+    if [ "$INIT_STATUS" = "false" ]; then
+      echo "Initializing Vault..."
+      INIT_OUTPUT=$(vault operator init -key-shares=5 -key-threshold=3 -format=json)
+      echo "$INIT_OUTPUT" > /vault/init/keys.json
+      UNSEAL_KEYS=$(echo "$INIT_OUTPUT" | jq -r '.unseal_keys_b64[]')
+      ROOT_TOKEN=$(echo "$INIT_OUTPUT" | jq -r '.root_token')
+      
+      # Store in Kubernetes secrets for recovery
+      kubectl create secret generic vault-unseal-keys \
+        --from-file=keys.json=/vault/init/keys.json \
+        -n vault-system --dry-run=client -o yaml | kubectl apply -f -
+      kubectl create secret generic vault-root-token \
+        --from-literal=token="$ROOT_TOKEN" \
+        -n vault-system --dry-run=client -o yaml | kubectl apply -f -
+      
+      echo "Vault initialized. Root token stored in secret vault-root-token"
+    else
+      echo "Vault already initialized"
+      # Try to get root token from secret
+      ROOT_TOKEN=$(kubectl get secret vault-root-token -n vault-system -o jsonpath='{.data.token}' 2>/dev/null | base64 -d || true)
+    fi
+    
+    if [ -n "$ROOT_TOKEN" ]; then
+      export VAULT_TOKEN="$ROOT_TOKEN"
+    fi
+    
+    # Unseal if needed
+    if [ "$SEALED_STATUS" = "true" ]; then
+      echo "Unsealing Vault..."
+      UNSEAL_KEYS=$(kubectl get secret vault-unseal-keys -n vault-system -o jsonpath='{.data.keys\.json}' 2>/dev/null | base64 -d | jq -r '.unseal_keys_b64[]' || true)
+      for KEY in $UNSEAL_KEYS; do
+        vault operator unseal "$KEY" || true
+      done
+    fi
+    
+    # Wait for unsealed
+    for i in {1..30}; do
+      SEALED=$(vault status -format=json | jq -r '.sealed')
+      if [ "$SEALED" = "false" ]; then
+        echo "Vault unsealed"
+        break
+      fi
+      sleep 2
+    done
+    
+    # Enable KV v2
+    if ! vault secrets list -format=json | jq -e '."kv/"' >/dev/null; then
+      echo "Enabling KV v2 at kv/"
+      vault secrets enable -path=kv kv-v2
+    fi
+    
+    # Enable Database secrets engine
+    if ! vault secrets list -format=json | jq -e '."database/"' >/dev/null; then
+      echo "Enabling Database secrets engine"
+      vault secrets enable database
+    fi
+    
+    # Enable Transit for encryption
+    if ! vault secrets list -format=json | jq -e '."transit/"' >/dev/null; then
+      echo "Enabling Transit secrets engine"
+      vault secrets enable transit
+      vault write -f transit/keys/mysql-backup
+    fi
+    
+    # Enable PKI for mTLS
+    if ! vault secrets list -format=json | jq -e '."pki/"' >/dev/null; then
+      echo "Enabling PKI secrets engine"
+      vault secrets enable -path=pki pki
+      vault secrets tune -max-lease-ttl=87600h pki
+      vault write -f pki/root/generate/internal \
+        common_name="davtro804gomysql CA" \
+        ttl=87600h
+      vault write pki/config/urls \
+        issuing_certificates="https://vault.vault-system.svc:8203/v1/pki/ca" \
+        crl_distribution_points="https://vault.vault-system.svc:8203/v1/pki/crl"
+      vault secrets enable -path=pki_int pki
+      vault secrets tune -max-lease-ttl=43800h pki_int
+      vault write -f pki_int/intermediate/generate/internal \
+        common_name="davtro804gomysql Intermediate CA" \
+        ttl=43800h
+      CSR=$(vault write -format=json pki_int/intermediate/generate/internal \
+        common_name="davtro804gomysql Intermediate CA" \
+        ttl=43800h | jq -r '.data.csr')
+      vault write -format=json pki/root/sign-intermediate \
+        csr="$CSR" \
+        format=pem_bundle \
+        ttl=43800h > /tmp/intermediate_bundle.json
+      vault write pki_int/intermediate/set-signed \
+        certificate=@/tmp/intermediate_bundle.json
+      vault write pki_int/roles/davtro-dot \
+        allowed_domains="davtro804gomysql.svc.cluster.local" \
+        allow_subdomains=true \
+        max_ttl=720h \
+        generate_lease=true
+    fi
+    
+    # Create policies
+    echo "Creating policies..."
+    vault policy write davtro-mysql - <<'EOF'
+path "kv/data/davtro804gomysql/mysql-app" {
+  capabilities = ["read"]
+}
+path "kv/data/davtro804gomysql/mysql-root" {
+  capabilities = ["read"]
+}
+path "database/creds/davtro-app-rw" {
+  capabilities = ["read"]
+}
+EOF
+    
+    vault policy write davtro-app - <<'EOF'
+path "kv/data/davtro804gomysql/mysql-app" {
+  capabilities = ["read"]
+}
+path "database/creds/davtro-app-rw" {
+  capabilities = ["read"]
+}
+path "transit/encrypt/mysql-backup" {
+  capabilities = ["update"]
+}
+path "transit/decrypt/mysql-backup" {
+  capabilities = ["update"]
+}
+path "pki_int/issue/davtro-dot" {
+  capabilities = ["create", "update"]
+}
+EOF
+    
+    vault policy write davtro-bootstrap - <<'EOF'
+path "kv/*" {
+  capabilities = ["create", "read", "update", "delete", "list"]
+}
+path "database/*" {
+  capabilities = ["create", "read", "update", "delete", "list"]
+}
+path "transit/*" {
+  capabilities = ["create", "read", "update", "delete", "list"]
+}
+path "pki*" {
+  capabilities = ["create", "read", "update", "delete", "list"]
+}
+path "sys/mounts/*" {
+  capabilities = ["create", "read", "update", "delete", "list"]
+}
+path "auth/*" {
+  capabilities = ["create", "read", "update", "delete", "list"]
+}
+EOF
+    
+    # Enable Kubernetes auth
+    if ! vault auth list -format=json | jq -e '."kubernetes/"' >/dev/null; then
+      echo "Enabling Kubernetes auth"
+      vault auth enable kubernetes
+      vault write auth/kubernetes/config \
+        kubernetes_host="https://kubernetes.default.svc" \
+        token_reviewer_jwt="$(cat /var/run/secrets/kubernetes.io/serviceaccount/token)" \
+        kubernetes_ca_cert=@/var/run/secrets/kubernetes.io/serviceaccount/ca.crt \
+        issuer="https://kubernetes.default.svc.cluster.local"
+    fi
+    
+    # Create auth roles
+    vault write auth/kubernetes/role/davtro-mysql \
+      bound_service_account_names=davtro-mysql \
+      bound_service_account_namespaces=davtro804gomysql \
+      policies=davtro-mysql \
+      ttl=24h
+    
+    vault write auth/kubernetes/role/davtro-app \
+      bound_service_account_names=davtro-backend \
+      bound_service_account_namespaces=davtro804gomysql \
+      policies=davtro-app \
+      ttl=24h
+    
+    vault write auth/kubernetes/role/vault-bootstrap \
+      bound_service_account_names=vault-bootstrap \
+      bound_service_account_namespaces=davtro804gomysql \
+      policies=davtro-bootstrap \
+      ttl=24h
+    
+    # Configure Database secrets engine for MySQL
+    vault write database/config/davtro-mysql \
+      plugin_name=mysql-database-plugin \
+      connection_url="{{username}}:{{password}}@tcp(mysql.davtro804gomysql.svc.cluster.local:3306)/" \
+      allowed_roles="davtro-app-rw" \
+      username="root" \
+      password="$(kubectl get secret mysql-root-password -n davtro804gomysql -o jsonpath='{.data.password}' 2>/dev/null | base64 -d || echo 'changeme')"
+    
+    vault write database/roles/davtro-app-rw \
+      db_name=davtro-mysql \
+      creation_statements="CREATE USER '{{name}}'@'%' IDENTIFIED BY '{{password}}'; GRANT ALL PRIVILEGES ON davtro.* TO '{{name}}'@'%';" \
+      default_ttl=1h \
+      max_ttl=24h
+    
+    # Write initial secrets to KV
+    echo "Writing initial secrets..."
+    vault kv put kv/davtro804gomysql/mysql-app \
+      password="$(kubectl get secret mysql-password -n davtro804gomysql -o jsonpath='{.data.password}' 2>/dev/null | base64 -d || echo 'app-password')" \
+      username="davtro"
+    
+    vault kv put kv/davtro804gomysql/mysql-root \
+      password="$(kubectl get secret mysql-root-password -n davtro804gomysql -o jsonpath='{.data.password}' 2>/dev/null | base64 -d || echo 'root-password')"
+    
+    # Enable audit
+    if ! vault audit list -format=json | jq -e '."file/"' >/dev/null; then
+      echo "Enabling audit log"
+      vault audit enable file file_path=/vault/logs/audit.log
+    fi
+    
+    echo "=== Vault Bootstrap Complete ==="

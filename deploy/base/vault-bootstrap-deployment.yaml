@@ -1,0 +1,77 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vault-bootstrap
+  namespace: davtro804gomysql
+  labels:
+    app: vault-bootstrap
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vault-bootstrap
+  template:
+    metadata:
+      labels:
+        app: vault-bootstrap
+      annotations:
+        proxy.istio.io/config: '{ "holdApplicationUntilProxyStarts": true }'
+    spec:
+      serviceAccountName: vault-bootstrap
+      initContainers:
+      - name: wait-for-vault
+        image: bitnami/kubectl:latest
+        command: ["/bin/sh", "-c"]
+        args:
+        - |
+          for i in {1..60}; do
+            if kubectl get svc vault -n vault-system >/dev/null 2>&1; then
+              echo "Vault service found"
+              exit 0
+            fi
+            echo "Waiting for Vault service... ($i/60)"
+            sleep 5
+          done
+          echo "Vault service not found after 5 minutes"
+          exit 1
+      containers:
+      - name: bootstrap
+        image: hashicorp/vault:1.15
+        command: ["/bin/sh", "-c"]
+        args:
+        - |
+          # Self-heal loop: run bootstrap every 60 seconds
+          while true; do
+            echo "=== $(date) Running vault bootstrap ==="
+            /scripts/bootstrap.sh 2>&1 | tee /vault/logs/bootstrap.log
+            echo "=== $(date) Bootstrap cycle complete, sleeping 60s ==="
+            sleep 60
+          done
+        env:
+        - name: VAULT_ADDR
+          value: "https://vault.vault-system.svc:8203"
+        - name: VAULT_SKIP_VERIFY
+          value: "true"
+        volumeMounts:
+        - name: bootstrap-script
+          mountPath: /scripts
+        - name: vault-logs
+          mountPath: /vault/logs
+        - name: vault-init
+          mountPath: /vault/init
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+      volumes:
+      - name: bootstrap-script
+        configMap:
+          name: vault-bootstrap-sql
+          defaultMode: 0755
+      - name: vault-logs
+        emptyDir: {}
+      - name: vault-init
+        emptyDir: {}

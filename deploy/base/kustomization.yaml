@@ -2,8 +2,13 @@ resources:
   - namespace.yaml
   - vault-namespace.yaml
   - vault-auth-rbac.yaml
+  - vault-tls-secret.yaml
+  - vault-bootstrap-configmap.yaml
+  - vault-bootstrap-rbac.yaml
+  - vault-bootstrap-deployment.yaml
   - configmap.yaml
   - mysql-pvc.yaml
+  - mysql-secrets.yaml
   - mysql-deployment.yaml
   - mysql-service.yaml
   - backend-service.yaml
