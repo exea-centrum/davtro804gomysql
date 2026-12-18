@@ -40,12 +40,13 @@ spec:
         command: ["/bin/sh", "-c"]
         args:
         - |
-          apk add --no-cache jq curl unzip
+          apk add --no-cache jq curl unzip bash
           curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
           chmod +x kubectl
           mv kubectl /usr/local/bin/
           curl -LO "https://releases.hashicorp.com/vault/1.15.0/vault_1.15.0_linux_amd64.zip"
           unzip vault_1.15.0_linux_amd64.zip -d /usr/local/bin/
+          chmod +x /usr/local/bin/vault
           rm vault_1.15.0_linux_amd64.zip
           # Self-heal loop: run bootstrap every 60 seconds
           while true; do
