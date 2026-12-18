@@ -5,8 +5,8 @@ metadata:
   namespace: davtro804gomysql
 data:
   bootstrap.sh: |
-#!/bin/sh
-set -euo pipefail
+    #!/bin/sh
+    set -euo pipefail
     
     export VAULT_ADDR="http://vault.vault-system.svc:8200"
     export VAULT_SKIP_VERIFY="true"
