@@ -16,7 +16,7 @@ data:
     
     # Wait for Vault to be ready
     for i in {1..60}; do
-      if vault status -format=json 2>/dev/null | jq -e '.initialized' >/dev/null; then
+      if curl -s -m 5 "$VAULT_ADDR/v1/sys/health" 2>/dev/null | jq -e '.' >/dev/null; then
         echo "Vault is reachable"
         break
       fi
@@ -25,8 +25,8 @@ data:
     done
     
     # Check if initialized
-    INIT_STATUS=$(vault status -format=json 2>/dev/null | jq -r '.initialized // false')
-    SEALED_STATUS=$(vault status -format=json 2>/dev/null | jq -r '.sealed // true')
+    INIT_STATUS=$(curl -s "$VAULT_ADDR/v1/sys/health" | jq -r '.initialized // false')
+    SEALED_STATUS=$(curl -s "$VAULT_ADDR/v1/sys/health" | jq -r '.sealed // true')
     
     if [ "$INIT_STATUS" = "false" ]; then
       echo "Initializing Vault..."
