@@ -37,7 +37,7 @@ metadata:
   name: vault-bootstrap-cluster
 rules:
 - apiGroups: [""]
-  resources: ["namespaces", "serviceaccounts", "secrets"]
+  resources: ["namespaces", "serviceaccounts", "secrets", "services"]
   verbs: ["get", "list", "watch"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1

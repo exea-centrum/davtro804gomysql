@@ -58,6 +58,7 @@ spec:
                   }
                 }
                 service_registration "kubernetes" {}
+          affinity: ""
           volumes:
           - name: vault-tls
             secret:
