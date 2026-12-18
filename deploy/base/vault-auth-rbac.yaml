@@ -9,9 +9,3 @@ kind: ServiceAccount
 metadata:
   name: davtro-mysql
   namespace: davtro804gomysql
----
-apiVersion: v1
-kind: ServiceAccount
-metadata:
-  name: vault-bootstrap
-  namespace: davtro804gomysql
