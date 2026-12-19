@@ -116,7 +116,7 @@ data:
         format=pem_bundle \
         ttl=43800h > /tmp/intermediate_bundle.json
       vault write pki_int/intermediate/set-signed \
-        certificate=@/tmp/intermediate_bundle.json
+        certificate=@/tmp/intermediate_bundle.json || true
       vault write pki_int/roles/davtro-dot \
         allowed_domains="davtro804gomysql.svc.cluster.local" \
         allow_subdomains=true \
@@ -213,7 +213,7 @@ data:
       connection_url="{{username}}:{{password}}@tcp(mysql.davtro804gomysql.svc.cluster.local:3306)/" \
       allowed_roles="davtro-app-rw" \
       username="root" \
-      password="$(kubectl get secret mysql-root-password -n davtro804gomysql -o jsonpath='{.data.password}' 2>/dev/null | base64 -d || echo 'changeme')"
+      password="$(kubectl get secret mysql-root-password -n davtro804gomysql -o jsonpath='{.data.password}' 2>/dev/null | base64 -d || echo 'changeme')" || true
     
     vault write database/roles/davtro-app-rw \
       db_name=davtro-mysql \
