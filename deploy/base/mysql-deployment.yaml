@@ -18,7 +18,7 @@ spec:
         proxy.istio.io/config: '{ "holdApplicationUntilProxyStarts": true }'
         vault.hashicorp.com/agent-inject: "true"
         vault.hashicorp.com/role: davtro-mysql
-        vault.hashicorp.com/service: http://vault-0.vault-internal.vault-system.svc.cluster.local:8200
+        vault.hashicorp.com/service: https://vault.default.svc:8203
         vault.hashicorp.com/agent-inject-secret-mysql-password: kv/data/davtro804gomysql/mysql-app
         vault.hashicorp.com/agent-inject-template-mysql-password: |
           {{- with secret "kv/data/davtro804gomysql/mysql-app" -}}

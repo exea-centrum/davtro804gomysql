@@ -14,9 +14,11 @@ spec:
       values: |
         global:
           tlsDisable: false
+          externalVaultAddr: https://vault.default.svc:8203
         injector:
           enabled: true
           replicas: 2
+          affinity: {}
         server:
           dataStorage:
             enabled: true

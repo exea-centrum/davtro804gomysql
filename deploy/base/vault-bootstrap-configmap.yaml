@@ -8,7 +8,8 @@ data:
     #!/bin/bash
     set -euo pipefail
     
-    export VAULT_ADDR="http://vault-0.vault-internal.vault-system.svc.cluster.local:8200"
+    export VAULT_ADDR="https://vault.default.svc:8203"
+    export VAULT_SKIP_VERIFY="true"
     export VAULT_SKIP_VERIFY="true"
     export VAULT_NAMESPACE=""
     
@@ -16,7 +17,7 @@ data:
     
     # Wait for Vault to be ready
     for i in {1..60}; do
-      if curl -s -m 5 "$VAULT_ADDR/v1/sys/health" 2>/dev/null | jq -e '.' >/dev/null; then
+      if curl -sk -m 5 "$VAULT_ADDR/v1/sys/health" 2>/dev/null | jq -e '.' >/dev/null; then
         echo "Vault is reachable"
         break
       fi
@@ -25,8 +26,8 @@ data:
     done
     
     # Check if initialized
-    INIT_STATUS=$(curl -s "$VAULT_ADDR/v1/sys/health" | jq -r '.initialized // false')
-    SEALED_STATUS=$(curl -s "$VAULT_ADDR/v1/sys/health" | jq -r '.sealed // true')
+    INIT_STATUS=$(curl -sk "$VAULT_ADDR/v1/sys/health" | jq -r '.initialized // false')
+    SEALED_STATUS=$(curl -sk "$VAULT_ADDR/v1/sys/health" | jq -r '.sealed // true')
     
     if [ "$INIT_STATUS" = "false" ]; then
       echo "Initializing Vault..."
