@@ -55,10 +55,9 @@ spec:
                 service_registration "kubernetes" {}
           extraVolumes:
             - name: vault-tls
-              secret:
-                secretName: vault-tls
-          extraVolumeMounts:
-            - name: vault-tls
+              type: secret
+          volumeMounts:
+            - name: userconfig-vault-tls
               mountPath: /vault/tls
               readOnly: true
           env:
