@@ -14,11 +14,11 @@ spec:
       values: |
         global:
           tlsDisable: false
-          externalVaultAddr: https://vault.default.svc:8203
         injector:
           enabled: true
           replicas: 2
           affinity: {}
+          externalVaultAddr: https://vault.vault-system:8203
         server:
           dataStorage:
             enabled: true
@@ -45,13 +45,13 @@ spec:
                 storage "raft" {
                   path = "/vault/data"
                   retry_join {
-                    leader_api_addr = "https://vault-0.vault-internal:8203"
+                    leader_api_addr = "https://vault-0.vault-system:8203"
                   }
                   retry_join {
-                    leader_api_addr = "https://vault-1.vault-internal:8203"
+                    leader_api_addr = "https://vault-1.vault-system:8203"
                   }
                   retry_join {
-                    leader_api_addr = "https://vault-2.vault-internal:8203"
+                    leader_api_addr = "https://vault-2.vault-system:8203"
                   }
                 }
                 service_registration "kubernetes" {}
@@ -64,7 +64,7 @@ spec:
               readOnly: true
           env:
             VAULT_CACERT: /vault/tls/ca.crt
-            VAULT_API_ADDR: https://vault-0.vault-system:8203
+            VAULT_API_ADDR: https://vault.vault-system:8203
         ui:
           enabled: true
           serviceType: ClusterIP
