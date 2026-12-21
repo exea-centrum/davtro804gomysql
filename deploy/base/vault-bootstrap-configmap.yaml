@@ -8,7 +8,8 @@ data:
     #!/bin/bash
     set -euo pipefail
     
-    export VAULT_ADDR="http://vault.vault-system.svc:8200"
+    export VAULT_ADDR="https://vault.vault-system.svc:8203"
+    export VAULT_SKIP_VERIFY="true"
     export VAULT_NAMESPACE=""
     
     echo "=== Vault Bootstrap Starting ==="
@@ -100,8 +101,8 @@ data:
         common_name="davtro804gomysql CA" \
         ttl=87600h
       vault write pki/config/urls \
-        issuing_certificates="http://vault-0.vault-internal.vault-system.svc.cluster.local:8200/v1/pki/ca" \
-        crl_distribution_points="http://vault-0.vault-internal.vault-system.svc.cluster.local:8200/v1/pki/crl"
+        issuing_certificates="https://vault-0.vault-internal.vault-system.svc.cluster.local:8203/v1/pki/ca" \
+        crl_distribution_points="https://vault-0.vault-internal.vault-system.svc.cluster.local:8203/v1/pki/crl"
       vault secrets enable -path=pki_int pki
       vault secrets tune -max-lease-ttl=43800h pki_int
       vault write -f pki_int/intermediate/generate/internal \

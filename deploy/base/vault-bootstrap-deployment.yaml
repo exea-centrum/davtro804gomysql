@@ -57,7 +57,7 @@ spec:
           done
         env:
         - name: VAULT_ADDR
-          value: "http://vault.vault-system.svc:8200"
+          value: "https://vault.vault-system.svc:8203"
         - name: VAULT_SKIP_VERIFY
           value: "true"
         volumeMounts:
