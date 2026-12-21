@@ -13,8 +13,8 @@ spec:
       releaseName: vault
       values: |
         global:
-          tlsDisable: true
-          externalVaultAddr: http://vault.vault-system.svc:8200
+          tlsDisable: false
+          externalVaultAddr: https://vault.vault-system.svc:8203
         injector:
           enabled: true
           replicas: 2
