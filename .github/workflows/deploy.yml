@@ -95,3 +95,4 @@ jobs:
           fi
           git commit -m "ci: update images to ${GITHUB_SHA} [skip ci]"
           git push origin HEAD:main
+          
