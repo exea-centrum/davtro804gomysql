@@ -8,5 +8,5 @@ data:
   MYSQL_PORT: "3306"
   MYSQL_DB: "davtro"
   MYSQL_USER: "davtro"
-  MYSQL_SSLMODE: "false"
+  MYSQL_SSLMODE: "VERIFY_CA"
   SERVER_ADDRESS: ":8080"

@@ -49,11 +49,26 @@ spec:
           value: /vault/secrets/mysql-password
         - name: MYSQL_ROOT_PASSWORD_FILE
           value: /vault/secrets/mysql-root-password
+        - name: MYSQL_ROOT_TLS
+          value: /vault/secrets/mysql-tls/ca-cert
+        - name: MYSQL_TLS_CA
+          value: /vault/secrets/mysql-tls/ca-cert
         ports:
         - containerPort: 3306
         volumeMounts:
         - name: mysql-data
           mountPath: /var/lib/mysql
+        - name: mysql-tls
+          mountPath: /vault/secrets/mysql-tls
+          readOnly: true
+volumes:
+      - name: mysql-data
+        persistentVolumeClaim:
+          claimName: mysql-data
+      - name: mysql-tls
+        secret:
+          secretName: mysql-tls-secret
+          optional: true
         resources:
           requests:
             memory: "256Mi"
@@ -61,7 +76,3 @@ spec:
           limits:
             memory: "512Mi"
             cpu: "500m"
-      volumes:
-      - name: mysql-data
-        persistentVolumeClaim:
-          claimName: mysql-data
