@@ -61,14 +61,6 @@ spec:
         - name: mysql-tls
           mountPath: /vault/secrets/mysql-tls
           readOnly: true
-volumes:
-      - name: mysql-data
-        persistentVolumeClaim:
-          claimName: mysql-data
-      - name: mysql-tls
-        secret:
-          secretName: mysql-tls-secret
-          optional: true
         resources:
           requests:
             memory: "256Mi"
@@ -76,3 +68,11 @@ volumes:
           limits:
             memory: "512Mi"
             cpu: "500m"
+      volumes:
+      - name: mysql-data
+        persistentVolumeClaim:
+          claimName: mysql-data
+      - name: mysql-tls
+        secret:
+          secretName: mysql-tls-secret
+          optional: true
