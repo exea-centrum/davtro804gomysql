@@ -14,7 +14,7 @@ spec:
       values: |
         global:
           tlsDisable: false
-          externalVaultAddr: https://vault.vault-system.svc:8203
+          externalVaultAddr: http://vault.default.svc:8200
         injector:
           enabled: true
           replicas: 2
@@ -55,7 +55,7 @@ spec:
           extraVolumes: []
           volumeMounts: []
           env:
-            VAULT_API_ADDR: https://vault.vault-system.svc:8203
+            VAULT_API_ADDR: http://vault.default.svc:8200
         ui:
           enabled: true
           serviceType: ClusterIP
