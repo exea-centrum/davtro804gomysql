@@ -40,6 +40,15 @@ spec:
         env:
         - name: MYSQL_PASSWORD_FILE
           value: /vault/secrets/mysql-password
+        volumeMounts:
+        - name: mysql-tls
+          mountPath: /vault/secrets/mysql-tls
+          readOnly: true
+      volumes:
+      - name: mysql-tls
+        secret:
+          secretName: mysql-tls-secret
+          optional: true
         resources:
           requests:
             memory: "256Mi"

@@ -9,6 +9,7 @@ resources:
   - configmap.yaml
   - mysql-pvc.yaml
   - mysql-secrets.yaml
+  - mysql-tls-secret.yaml
   - mysql-deployment.yaml
   - mysql-service.yaml
   - backend-service.yaml

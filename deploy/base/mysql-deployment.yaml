@@ -49,10 +49,13 @@ spec:
           value: /vault/secrets/mysql-password
         - name: MYSQL_ROOT_PASSWORD_FILE
           value: /vault/secrets/mysql-root-password
-        - name: MYSQL_ROOT_TLS
-          value: /vault/secrets/mysql-tls/ca-cert
         - name: MYSQL_TLS_CA
-          value: /vault/secrets/mysql-tls/ca-cert
+          value: /vault/secrets/mysql-tls/ca.crt
+        command:
+        - mysqld
+        - --ssl-ca=/vault/secrets/mysql-tls/ca.crt
+        - --ssl-cert=/vault/secrets/mysql-tls/mysql.crt
+        - --ssl-key=/vault/secrets/mysql-tls/mysql.key
         ports:
         - containerPort: 3306
         volumeMounts:

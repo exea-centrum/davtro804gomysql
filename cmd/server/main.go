@@ -22,6 +22,7 @@ func main() {
 		Password: cfg.MySQL.Password,
 		DBName:   cfg.MySQL.DBName,
 		SSLMode:  cfg.MySQL.SSLMode,
+		TLS_CA:   cfg.MySQL.TLS_CA,
 	})
 	if err != nil {
 		log.Fatalf("database connect error: %v", err)

@@ -14,6 +14,7 @@ type MySQLConfig struct {
 	Password string
 	DBName   string
 	SSLMode  string
+	TLS_CA   string
 }
 
 type ServerConfig struct {
@@ -39,6 +40,7 @@ func Load() (*Config, error) {
 			Password: password,
 			DBName:   getEnv("MYSQL_DB", "davtro"),
 			SSLMode:  getEnv("MYSQL_SSLMODE", "false"),
+			TLS_CA:   getEnv("MYSQL_TLS_CA", ""),
 		},
 		Server: ServerConfig{
 			Address: getEnv("SERVER_ADDRESS", ":8080"),
@@ -82,7 +84,11 @@ func getEnv(key, def string) string {
 }
 
 func (c *Config) DSN() string {
-	return c.MySQL.User + ":" + c.MySQL.Password + "@tcp(" + c.MySQL.Host + ":" + c.MySQL.Port + ")/" + c.MySQL.DBName + "?parseTime=true&tls=" + c.MySQL.SSLMode
+	tlsMode := c.MySQL.SSLMode
+	if c.MySQL.TLS_CA != "" {
+		tlsMode = "custom"
+	}
+	return c.MySQL.User + ":" + c.MySQL.Password + "@tcp(" + c.MySQL.Host + ":" + c.MySQL.Port + ")/" + c.MySQL.DBName + "?parseTime=true&tls=" + tlsMode
 }
 
 var AppStartTime = time.Now()

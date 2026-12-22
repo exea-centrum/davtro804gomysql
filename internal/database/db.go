@@ -1,12 +1,15 @@
 package database
 
 import (
+	"crypto/tls"
+	"crypto/x509"
 	"database/sql"
 	"fmt"
 	"log"
+	"os"
 
+	"github.com/go-sql-driver/mysql"
 	"github.com/jmoiron/sqlx"
-	_ "github.com/go-sql-driver/mysql"
 )
 
 type DB struct {
@@ -20,10 +23,22 @@ type MySQLConfig struct {
 	Password string
 	DBName   string
 	SSLMode  string
+	TLS_CA   string
 }
 
 func New(cfg MySQLConfig) (*DB, error) {
-	dsn := cfg.User + ":" + cfg.Password + "@tcp(" + cfg.Host + ":" + cfg.Port + ")/" + cfg.DBName + "?parseTime=true&tls=" + cfg.SSLMode
+	if cfg.TLS_CA != "" {
+		if err := registerTLSCustom(cfg.TLS_CA); err != nil {
+			return nil, fmt.Errorf("register tls: %w", err)
+		}
+	}
+
+	tlsMode := cfg.SSLMode
+	if cfg.TLS_CA != "" {
+		tlsMode = "custom"
+	}
+
+	dsn := cfg.User + ":" + cfg.Password + "@tcp(" + cfg.Host + ":" + cfg.Port + ")/" + cfg.DBName + "?parseTime=true&tls=" + tlsMode
 
 	sqlDB, err := sql.Open("mysql", dsn)
 	if err != nil {
@@ -39,4 +54,22 @@ func New(cfg MySQLConfig) (*DB, error) {
 
 	log.Println("Connected to MySQL database:", cfg.DBName)
 	return &DB{sqlx.NewDb(sqlDB, "mysql")}, nil
+}
+
+func registerTLSCustom(caFile string) error {
+	pem, err := os.ReadFile(caFile)
+	if err != nil {
+		return fmt.Errorf("read ca file %s: %w", caFile, err)
+	}
+
+	rootCertPool := x509.NewCertPool()
+	if !rootCertPool.AppendCertsFromPEM(pem) {
+		return fmt.Errorf("failed to append CA cert from %s", caFile)
+	}
+
+	mysql.RegisterTLSConfig("custom", &tls.Config{
+		RootCAs:    rootCertPool,
+		ServerName: "mysql",
+	})
+	return nil
 }
