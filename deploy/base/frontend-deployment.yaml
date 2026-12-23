@@ -16,9 +16,19 @@ spec:
     metadata:
       labels:
         app: davtro-frontend
+      annotations:
+        vault.hashicorp.com/agent-inject: "true"
+        vault.hashicorp.com/role: davtro-app
+        vault.hashicorp.com/service: https://vault.vault-system.svc:8203
+        vault.hashicorp.com/agent-inject-secret-frontend-config: kv/data/davtro804gomysql/frontend-config
+        vault.hashicorp.com/agent-inject-template-frontend-config: |
+          {{- with secret "kv/data/davtro804gomysql/frontend-config" -}}
+          {{ .Data.data.api_url }}
+          {{- end -}}
     spec:
       imagePullSecrets:
       - name: ghcr-secret
+      serviceAccountName: davtro-app
       containers:
       - name: frontend
         image: ghcr.io/exea-centrum/davtro804gomysql-ui:latest

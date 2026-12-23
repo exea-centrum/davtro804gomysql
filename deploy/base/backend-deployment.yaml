@@ -24,6 +24,11 @@ spec:
           {{- with secret "kv/data/davtro804gomysql/mysql-app" -}}
           {{ .Data.data.password }}
           {{- end -}}
+        vault.hashicorp.com/agent-inject-secret-mysql-tls-ca: kv/data/davtro804gomysql/mysql-tls-ca
+        vault.hashicorp.com/agent-inject-template-mysql-tls-ca: |
+          {{- with secret "kv/data/davtro804gomysql/mysql-tls-ca" -}}
+          {{ .Data.data.ca }}
+          {{- end -}}
     spec:
       imagePullSecrets:
       - name: ghcr-secret
@@ -40,15 +45,6 @@ spec:
         env:
         - name: MYSQL_PASSWORD_FILE
           value: /vault/secrets/mysql-password
-        volumeMounts:
-        - name: mysql-tls
-          mountPath: /vault/secrets/mysql-tls
-          readOnly: true
-      volumes:
-      - name: mysql-tls
-        secret:
-          secretName: mysql-tls-secret
-          optional: true
         resources:
           requests:
             memory: "256Mi"

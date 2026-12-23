@@ -8,6 +8,6 @@ data:
   MYSQL_PORT: "3306"
   MYSQL_DB: "davtro"
   MYSQL_USER: "davtro"
-  MYSQL_TLS_CA: "/vault/secrets/mysql-tls/ca.crt"
+  MYSQL_TLS_CA: "/vault/secrets/mysql-tls-ca"
   MYSQL_SSLMODE: "custom"
   SERVER_ADDRESS: ":8080"
