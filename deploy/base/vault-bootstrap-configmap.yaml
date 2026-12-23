@@ -150,6 +150,15 @@ data:
     path "kv/data/davtro804gomysql/mysql-root" {
       capabilities = ["read"]
     }
+    path "kv/data/davtro804gomysql/mysql-tls-ca" {
+      capabilities = ["read"]
+    }
+    path "kv/data/davtro804gomysql/mysql-tls-cert" {
+      capabilities = ["read"]
+    }
+    path "kv/data/davtro804gomysql/mysql-tls-key" {
+      capabilities = ["read"]
+    }
     path "database/creds/davtro-app-rw" {
       capabilities = ["read"]
     }
@@ -157,6 +166,12 @@ data:
     
     vault policy write davtro-app - <<'POLICY_EOF'
     path "kv/data/davtro804gomysql/mysql-app" {
+      capabilities = ["read"]
+    }
+    path "kv/data/davtro804gomysql/mysql-tls-ca" {
+      capabilities = ["read"]
+    }
+    path "kv/data/davtro804gomysql/frontend-config" {
       capabilities = ["read"]
     }
     path "database/creds/davtro-app-rw" {
