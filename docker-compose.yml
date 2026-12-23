@@ -33,7 +33,7 @@ services:
       MYSQL_USER: davtro
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD}
       MYSQL_DB: davtro
-      MYSQL_SSLMODE: disable
+      MYSQL_SSLMODE: true
       SERVER_ADDRESS: :8080
     ports:
       - "8080:8080"
