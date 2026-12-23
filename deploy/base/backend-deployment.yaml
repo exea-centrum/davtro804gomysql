@@ -16,6 +16,7 @@ spec:
         app: davtro-backend
       annotations:
         proxy.istio.io/config: '{ "holdApplicationUntilProxyStarts": true }'
+        argocd.argoproj.io/sync-wave: "2"
         vault.hashicorp.com/agent-inject: "true"
         vault.hashicorp.com/role: davtro-app
         vault.hashicorp.com/service: https://vault.vault-system.svc:8203

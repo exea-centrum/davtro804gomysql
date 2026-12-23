@@ -16,6 +16,7 @@ spec:
         app: vault-bootstrap
       annotations:
         proxy.istio.io/config: '{ "holdApplicationUntilProxyStarts": true }'
+        argocd.argoproj.io/sync-wave: "0"
     spec:
       serviceAccountName: vault-bootstrap
       initContainers:
