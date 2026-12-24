@@ -1,0 +1,44 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: vault-bootstrap-manual
+  namespace: davtro804gomysql
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: bootstrap
+        image: hashicorp/vault:1.15.0
+        env:
+        - name: VAULT_ADDR
+          value: "http://vault.vault-system.svc:8203"
+        - name: VAULT_TOKEN
+          value: "root"
+        command: ["/bin/sh", "-c"]
+        args:
+        - |
+          echo "=== Manual Vault Bootstrap ==="
+          echo "Vault status:"
+          vault status
+          echo ""
+          echo "Enabling KV v2..."
+          vault secrets enable -path=kv kv-v2 2>&1 || true
+          echo ""
+          echo "Enabling Database secrets engine..."
+          vault secrets enable database 2>&1 || true
+          echo ""
+          echo "Enabling Transit..."
+          vault secrets enable transit 2>&1 || true
+          vault write -f transit/keys/mysql-backup 2>&1 || true
+          echo ""
+          echo "Enabling PKI..."
+          vault secrets enable -path=pki pki 2>&1 || true
+          vault secrets tune -max-lease-ttl=87600h pki 2>&1 || true
+          echo ""
+          echo "Writing secrets..."
+          vault kv put kv/davtro804gomysql/mysql-app password=app-password username=davtro 2>&1 || true
+          vault kv put kv/davtro804gomysql/mysql-root password=root-password 2>&1 || true
+          vault kv put kv/davtro804gomysql/frontend-config api_url="http://davtro-frontend:80" 2>&1 || true
+          echo ""
+          echo "=== Manual Bootstrap Complete ==="

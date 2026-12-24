@@ -10,6 +10,7 @@ resources:
   - vault-bootstrap-configmap.yaml
   - vault-bootstrap-rbac.yaml
   - vault-bootstrap-deployment.yaml
+  - vault-bootstrap-job.yaml
   - configmap.yaml
   - mysql-pvc.yaml
   - mysql-secrets.yaml
