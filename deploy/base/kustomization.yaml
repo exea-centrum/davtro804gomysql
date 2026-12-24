@@ -5,6 +5,8 @@ resources:
   - vault-namespace.yaml
   - vault-auth-rbac.yaml
   - vault-tls-secret.yaml
+  - vault-server.yaml
+  - vault-service.yaml
   - vault-bootstrap-configmap.yaml
   - vault-bootstrap-rbac.yaml
   - vault-bootstrap-deployment.yaml

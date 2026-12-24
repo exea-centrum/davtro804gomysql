@@ -58,7 +58,7 @@ spec:
           done
         env:
         - name: VAULT_ADDR
-          value: "https://vault.vault-system.svc:8203"
+          value: "http://vault.vault-system.svc:8203"
         volumeMounts:
         - name: bootstrap-script
           mountPath: /scripts

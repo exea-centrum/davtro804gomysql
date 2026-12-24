@@ -8,7 +8,7 @@ data:
     #!/bin/bash
     set -euo pipefail
     
-    export VAULT_ADDR="https://vault.vault-system.svc:8203"
+    export VAULT_ADDR="http://vault.vault-system.svc:8203"
     export VAULT_NAMESPACE=""
     
     echo "=== Vault Bootstrap Starting ==="
