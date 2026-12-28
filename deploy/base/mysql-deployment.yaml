@@ -67,8 +67,7 @@ spec:
           value: /vault/secrets/mysql-root-password
         - name: MYSQL_TLS_CA
           value: /vault/secrets/mysql-tls-ca
-        command:
-        - mysqld
+        args:
         - --ssl-ca=/vault/secrets/mysql-tls-ca
         - --ssl-cert=/vault/secrets/mysql-tls-cert
         - --ssl-key=/vault/secrets/mysql-tls-key
