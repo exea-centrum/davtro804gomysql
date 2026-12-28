@@ -142,6 +142,22 @@ data:
     # Write frontend config to KV
     vault kv put kv/davtro804gomysql/frontend-config api_url="http://backend:8080" >/dev/null 2>&1 || true
     
+    # Generate MySQL server certificate via Vault PKI (always)
+    echo "=== Generating MySQL TLS certificate via Vault PKI ==="
+    CERT_OUTPUT=$(vault write -format=json pki_int/issue/davtro-dot \
+      common_name="mysql" \
+      alt_names="mysql,mysql.davtro804gomysql.svc.cluster.local" \
+      ttl=720h 2>/dev/null || true)
+    if [ -n "$CERT_OUTPUT" ]; then
+      MYSQL_CERT=$(echo "$CERT_OUTPUT" | jq -r '.data.certificate')
+      MYSQL_KEY=$(echo "$CERT_OUTPUT" | jq -r '.data.private_key')
+      MYSQL_CA=$(echo "$CERT_OUTPUT" | jq -r '.data.issuing_ca')
+      vault kv put kv/davtro804gomysql/mysql-tls-ca ca="$MYSQL_CA" >/dev/null 2>&1 || true
+      vault kv put kv/davtro804gomysql/mysql-tls-cert cert="$MYSQL_CERT" >/dev/null 2>&1 || true
+      vault kv put kv/davtro804gomysql/mysql-tls-key key="$MYSQL_KEY" >/dev/null 2>&1 || true
+      echo "=== MySQL TLS certificates stored in Vault KV ==="
+    fi
+
     # Create policies
     echo "Creating policies..."
     vault policy write davtro-mysql - <<'POLICY_EOF'
