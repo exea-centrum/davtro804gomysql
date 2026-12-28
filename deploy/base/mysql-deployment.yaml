@@ -68,11 +68,10 @@ spec:
         - name: MYSQL_TLS_CA
           value: /vault/secrets/mysql-tls-ca
         command:
-        - /bin/sh
-        - -c
-        - |
-          chmod 600 /vault/secrets/mysql-tls-key || true
-          exec mysqld --ssl-ca=/vault/secrets/mysql-tls-ca --ssl-cert=/vault/secrets/mysql-tls-cert --ssl-key=/vault/secrets/mysql-tls-key --require-secure-transport=ON
+        - mysqld
+        - --ssl-ca=/vault/secrets/mysql-tls-ca
+        - --ssl-cert=/vault/secrets/mysql-tls-cert
+        - --ssl-key=/vault/secrets/mysql-tls-key
         ports:
         - containerPort: 3306
         volumeMounts:
