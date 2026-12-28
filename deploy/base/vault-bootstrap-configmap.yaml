@@ -126,7 +126,8 @@ data:
     # Generate MySQL server certificate via Vault PKI
     echo "=== Generating MySQL TLS certificate via Vault PKI ==="
     CERT_OUTPUT=$(vault write -format=json pki_int/issue/davtro-dot \
-      common_name="mysql.davtro804gomysql.svc.cluster.local" \
+      common_name="mysql" \
+      alt_names="mysql,mysql.davtro804gomysql.svc.cluster.local" \
       ttl=720h 2>/dev/null || true)
     if [ -n "$CERT_OUTPUT" ]; then
       MYSQL_CERT=$(echo "$CERT_OUTPUT" | jq -r '.data.certificate')

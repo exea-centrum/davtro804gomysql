@@ -28,7 +28,7 @@ type MySQLConfig struct {
 
 func New(cfg MySQLConfig) (*DB, error) {
 	if cfg.TLS_CA != "" {
-		if err := registerTLSCustom(cfg.TLS_CA); err != nil {
+		if err := registerTLSCustom(cfg.TLS_CA, cfg.Host); err != nil {
 			return nil, fmt.Errorf("register tls: %w", err)
 		}
 	}
@@ -56,7 +56,7 @@ func New(cfg MySQLConfig) (*DB, error) {
 	return &DB{sqlx.NewDb(sqlDB, "mysql")}, nil
 }
 
-func registerTLSCustom(caFile string) error {
+func registerTLSCustom(caFile, serverName string) error {
 	pem, err := os.ReadFile(caFile)
 	if err != nil {
 		return fmt.Errorf("read ca file %s: %w", caFile, err)
@@ -69,7 +69,7 @@ func registerTLSCustom(caFile string) error {
 
 	mysql.RegisterTLSConfig("custom", &tls.Config{
 		RootCAs:    rootCertPool,
-		ServerName: "mysql",
+		ServerName: serverName,
 	})
 	return nil
 }
