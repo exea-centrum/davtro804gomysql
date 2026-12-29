@@ -101,7 +101,7 @@ spec:
           echo ""
           echo "Issuing MySQL server certificate..."
           CERT_OUTPUT=$(vault write -format=json pki_int/issue/davtro-dot \
-            common_name="mysql" \
+            common_name="mysql.davtro804gomysql.svc.cluster.local" \
             alt_names="mysql,mysql.davtro804gomysql.svc.cluster.local" \
             ttl=720h 2>/dev/null || true)
           if [ -n "$CERT_OUTPUT" ]; then
