@@ -21,7 +21,6 @@ resources:
   - frontend-deployment.yaml
   - frontend-service.yaml
   - istio.yaml
-  - hpa.yaml
   - networkpolicy.yaml
 images:
   - name: ghcr.io/exea-centrum/davtro804gomysql

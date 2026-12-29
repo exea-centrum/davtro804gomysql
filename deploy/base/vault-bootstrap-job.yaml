@@ -1,27 +1,60 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: vault-bootstrap-manual
+  name: vault-bootstrap
   namespace: davtro804gomysql
 spec:
   template:
     spec:
       restartPolicy: Never
-      containers:
-      - name: bootstrap
-        image: hashicorp/vault:1.15.0
-        env:
-        - name: VAULT_ADDR
-          value: "http://vault.vault-system.svc:8203"
-        - name: VAULT_TOKEN
-          value: "root"
+      serviceAccountName: vault-bootstrap
+      initContainers:
+      - name: wait-for-vault
+        image: bitnami/kubectl:latest
         command: ["/bin/sh", "-c"]
         args:
         - |
-          echo "=== Manual Vault Bootstrap ==="
+          for i in {1..60}; do
+            if kubectl get svc vault -n vault-system >/dev/null 2>&1; then
+              echo "Vault service found"
+              exit 0
+            fi
+            echo "Waiting for Vault service... ($i/60)"
+            sleep 5
+          done
+          echo "Vault service not found after 5 minutes"
+          exit 1
+      containers:
+      - name: bootstrap
+        image: alpine:latest
+        command: ["/bin/sh", "-c"]
+        args:
+        - |
+          set -e
+          apk add --no-cache jq curl unzip bash openssl
+          curl -LO "https://releases.hashicorp.com/vault/1.15.0/vault_1.15.0_linux_amd64.zip"
+          unzip vault_1.15.0_linux_amd64.zip -d /usr/local/bin/
+          chmod +x /usr/local/bin/vault
+          rm vault_1.15.0_linux_amd64.zip
+
+          export VAULT_ADDR="http://vault.vault-system.svc:8203"
+          export VAULT_TOKEN="root"
+
+          echo "=== Vault Bootstrap ==="
           echo "Vault status:"
           vault status
           echo ""
+          echo "Waiting for Vault to be unsealed..."
+          for i in {1..30}; do
+            SEALED=$(vault status -format=json | jq -r '.sealed // true')
+            if [ "$SEALED" = "false" ]; then
+              echo "Vault unsealed"
+              break
+            fi
+            echo "Vault sealed, waiting... ($i/30)"
+            sleep 2
+          done
+
           echo "Enabling KV v2..."
           vault secrets enable -path=kv kv-v2 2>&1 || true
           echo ""
@@ -36,9 +69,105 @@ spec:
           vault secrets enable -path=pki pki 2>&1 || true
           vault secrets tune -max-lease-ttl=87600h pki 2>&1 || true
           echo ""
-          echo "Writing secrets..."
+          echo "Generating MySQL TLS certificate via Vault PKI..."
+          vault write -f pki/root/generate/internal \
+            common_name="davtro804gomysql CA" \
+            ttl=87600h 2>&1 || true
+          vault write pki/config/urls \
+            issuing_certificates="http://vault.vault-system.svc:8203/v1/pki/ca" \
+            crl_distribution_points="http://vault.vault-system.svc:8203/v1/pki/crl" 2>&1 || true
+          vault secrets enable -path=pki_int pki 2>&1 || true
+          vault secrets tune -max-lease-ttl=43800h pki_int 2>&1 || true
+          vault write -f pki_int/intermediate/generate/internal \
+            common_name="davtro804gomysql Intermediate CA" \
+            ttl=43800h 2>&1 || true
+          CSR=$(vault write -format=json pki_int/intermediate/generate/internal \
+            common_name="davtro804gomysql Intermediate CA" \
+            ttl=43800h 2>/dev/null | jq -r '.data.csr' 2>/dev/null || true)
+          if [ -n "$CSR" ]; then
+            INTERMEDIATE=$(vault write -format=json pki/root/sign-intermediate \
+              csr="$CSR" \
+              format=pem_bundle \
+              ttl=43800h 2>/dev/null | jq -r '.data.certificate' 2>/dev/null || true)
+            if [ -n "$INTERMEDIATE" ]; then
+              vault write pki_int/intermediate/set-signed certificate="$INTERMEDIATE" 2>&1 || true
+            fi
+          fi
+          vault write pki_int/roles/davtro-dot \
+            allowed_domains="davtro804gomysql.svc.cluster.local" \
+            allow_subdomains=true \
+            max_ttl=720h \
+            generate_lease=true 2>&1 || true
+          echo ""
+          echo "Issuing MySQL server certificate..."
+          CERT_OUTPUT=$(vault write -format=json pki_int/issue/davtro-dot \
+            common_name="mysql" \
+            alt_names="mysql,mysql.davtro804gomysql.svc.cluster.local" \
+            ttl=720h 2>/dev/null || true)
+          if [ -n "$CERT_OUTPUT" ]; then
+            MYSQL_CERT=$(echo "$CERT_OUTPUT" | jq -r '.data.certificate')
+            MYSQL_KEY=$(echo "$CERT_OUTPUT" | jq -r '.data.private_key')
+            MYSQL_CA=$(echo "$CERT_OUTPUT" | jq -r '.data.issuing_ca')
+            vault kv put kv/davtro804gomysql/mysql-tls-ca ca="$MYSQL_CA" >/dev/null 2>&1 || true
+            vault kv put kv/davtro804gomysql/mysql-tls-cert cert="$MYSQL_CERT" >/dev/null 2>&1 || true
+            vault kv put kv/davtro804gomysql/mysql-tls-key key="$MYSQL_KEY" >/dev/null 2>&1 || true
+            echo "MySQL TLS certificates stored in Vault KV"
+          fi
+          echo ""
+          echo "Creating policies..."
+          printf '%s\n' \
+            'path "kv/data/davtro804gomysql/mysql-app" { capabilities = ["read"] }' \
+            'path "kv/data/davtro804gomysql/mysql-tls-ca" { capabilities = ["read"] }' \
+            'path "kv/data/davtro804gomysql/frontend-config" { capabilities = ["read"] }' \
+            'path "database/creds/davtro-app-rw" { capabilities = ["read"] }' \
+            > /tmp/davtro-app.hcl
+          vault policy write davtro-app /tmp/davtro-app.hcl
+          printf '%s\n' \
+            'path "kv/data/davtro804gomysql/mysql-app" { capabilities = ["read"] }' \
+            'path "kv/data/davtro804gomysql/mysql-root" { capabilities = ["read"] }' \
+            'path "kv/data/davtro804gomysql/mysql-tls-ca" { capabilities = ["read"] }' \
+            'path "kv/data/davtro804gomysql/mysql-tls-cert" { capabilities = ["read"] }' \
+            'path "kv/data/davtro804gomysql/mysql-tls-key" { capabilities = ["read"] }' \
+            'path "database/creds/davtro-app-rw" { capabilities = ["read"] }' \
+            > /tmp/davtro-mysql.hcl
+          vault policy write davtro-mysql /tmp/davtro-mysql.hcl
+          echo ""
+          echo "Enabling Kubernetes auth..."
+          vault auth enable kubernetes 2>&1 || true
+          vault write auth/kubernetes/config \
+            kubernetes_host="https://kubernetes.default.svc" \
+            token_reviewer_jwt="$(cat /var/run/secrets/kubernetes.io/serviceaccount/token 2>/dev/null || echo '')" \
+            kubernetes_ca_cert=@/var/run/secrets/kubernetes.io/serviceaccount/ca.crt \
+            issuer="https://kubernetes.default.svc.cluster.local" 2>&1 || true
+          echo ""
+          echo "Creating auth roles..."
+          vault write auth/kubernetes/role/davtro-app \
+            bound_service_account_names=davtro-backend \
+            bound_service_account_namespaces=davtro804gomysql \
+            policies=davtro-app \
+            ttl=24h 2>&1 || true
+          vault write auth/kubernetes/role/davtro-mysql \
+            bound_service_account_names=davtro-mysql \
+            bound_service_account_namespaces=davtro804gomysql \
+            policies=davtro-mysql \
+            ttl=24h 2>&1 || true
+          echo ""
+          echo "Writing initial secrets..."
           vault kv put kv/davtro804gomysql/mysql-app password=app-password username=davtro 2>&1 || true
           vault kv put kv/davtro804gomysql/mysql-root password=root-password 2>&1 || true
           vault kv put kv/davtro804gomysql/frontend-config api_url="http://davtro-frontend:80" 2>&1 || true
           echo ""
-          echo "=== Manual Bootstrap Complete ==="
+          echo "Configuring Database secrets engine for MySQL..."
+          vault write database/config/davtro-mysql \
+            plugin_name=mysql-database-plugin \
+            connection_url="{{username}}:{{password}}@tcp(mysql.davtro804gomysql.svc.cluster.local:3306)/" \
+            allowed_roles="davtro-app-rw" \
+            username="root" \
+            password="root-password" 2>&1 || true
+          vault write database/roles/davtro-app-rw \
+            db_name=davtro-mysql \
+            creation_statements="CREATE USER '{{name}}'@'%' IDENTIFIED BY '{{password}}'; GRANT ALL PRIVILEGES ON davtro.* TO '{{name}}'@'%';" \
+            default_ttl=1h \
+            max_ttl=24h 2>&1 || true
+          echo ""
+          echo "=== Vault Bootstrap Complete ==="
