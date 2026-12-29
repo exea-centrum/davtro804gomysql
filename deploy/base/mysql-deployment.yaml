@@ -61,12 +61,16 @@ spec:
             configMapKeyRef:
               name: davtro-config
               key: MYSQL_USER
-        - name: MYSQL_PASSWORD_FILE
-          value: /vault/secrets/mysql-password
-        - name: MYSQL_ROOT_PASSWORD_FILE
-          value: /vault/secrets/mysql-root-password
-        - name: MYSQL_TLS_CA
-          value: /vault/secrets/mysql-tls-ca
+        - name: MYSQL_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: mysql-password
+              key: password
+        - name: MYSQL_ROOT_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: mysql-root-password
+              key: password
         args:
         - --ssl-ca=/vault/secrets/mysql-tls-ca
         - --ssl-cert=/vault/secrets/mysql-tls-cert
