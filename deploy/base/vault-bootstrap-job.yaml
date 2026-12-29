@@ -163,7 +163,7 @@ spec:
             connection_url="{{username}}:{{password}}@tcp(mysql.davtro804gomysql.svc.cluster.local:3306)/" \
             allowed_roles="davtro-app-rw" \
             username="root" \
-            password="root-password" 2>&1 || true
+            password="changeme-root-password" 2>&1 || true
           vault write database/roles/davtro-app-rw \
             db_name=davtro-mysql \
             creation_statements="CREATE USER '{{name}}'@'%' IDENTIFIED BY '{{password}}'; GRANT ALL PRIVILEGES ON davtro.* TO '{{name}}'@'%';" \
