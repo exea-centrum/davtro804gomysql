@@ -16,7 +16,6 @@ resources:
   - mysql-secrets.yaml
   - mysql-deployment.yaml
   - mysql-service.yaml
-  - mysql-vault-inject.yaml
   - backend-service.yaml
   - backend-deployment.yaml
   - frontend-deployment.yaml
