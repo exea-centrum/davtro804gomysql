@@ -1,0 +1,39 @@
+# Fragment do scalenia z deploy/base/mysql-deployment.yaml (nie jest to pełny manifest Deploymentu).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: davtro-mysql
+  namespace: davtro804gomysql
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql
+  namespace: davtro804gomysql
+spec:
+  strategy:
+    type: Recreate   # jeden wolumen: stary pod musi zniknąć przed startem nowego
+  template:
+    metadata:
+      annotations:
+        vault.hashicorp.com/agent-inject: "true"
+        vault.hashicorp.com/agent-pre-populate-only: "true"
+        vault.hashicorp.com/role: davtro-mysql
+        vault.hashicorp.com/service: http://vault.vault-system.svc:8203
+        vault.hashicorp.com/agent-inject-secret-mysql-tls-ca: kv/data/davtro804gomysql/mysql-tls-ca
+        vault.hashicorp.com/agent-inject-template-mysql-tls-ca: |
+          {{- with secret "kv/data/davtro804gomysql/mysql-tls-ca" -}}
+          {{ .Data.data.ca }}
+          {{- end -}}
+        vault.hashicorp.com/agent-inject-secret-mysql-tls-cert: kv/data/davtro804gomysql/mysql-tls-cert
+        vault.hashicorp.com/agent-inject-template-mysql-tls-cert: |
+          {{- with secret "kv/data/davtro804gomysql/mysql-tls-cert" -}}
+          {{ .Data.data.cert }}
+          {{- end -}}
+        vault.hashicorp.com/agent-inject-secret-mysql-tls-key: kv/data/davtro804gomysql/mysql-tls-key
+        vault.hashicorp.com/agent-inject-template-mysql-tls-key: |
+          {{- with secret "kv/data/davtro804gomysql/mysql-tls-key" -}}
+          {{ .Data.data.key }}
+          {{- end -}}
+    spec:
+      serviceAccountName: davtro-mysql
