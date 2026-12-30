@@ -3,9 +3,9 @@ resources:
 images:
 - name: ghcr.io/exea-centrum/davtro804gomysql
   newName: ghcr.io/exea-centrum/davtro804gomysql
-  newTag: cc32d1cf06c77c13d1559c5c25ff0f9b88c94bfa
+  newTag: 8ba561450372bee59540dcc0a14317fe07aaffff
 - name: ghcr.io/exea-centrum/davtro804gomysql-ui
   newName: ghcr.io/exea-centrum/davtro804gomysql-ui
-  newTag: cc32d1cf06c77c13d1559c5c25ff0f9b88c94bfa
+  newTag: 8ba561450372bee59540dcc0a14317fe07aaffff
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
