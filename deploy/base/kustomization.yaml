@@ -7,9 +7,7 @@ resources:
   - vault-tls-secret.yaml
   - vault-server.yaml
   - vault-service.yaml
-  - vault-bootstrap-configmap.yaml
   - vault-bootstrap-rbac.yaml
-  - vault-bootstrap-deployment.yaml
   - vault-bootstrap-job.yaml
   - configmap.yaml
   - mysql-pvc.yaml
@@ -21,7 +19,6 @@ resources:
   - frontend-deployment.yaml
   - frontend-service.yaml
   - istio.yaml
-  - hpa.yaml
   - networkpolicy.yaml
 images:
   - name: ghcr.io/exea-centrum/davtro804gomysql
