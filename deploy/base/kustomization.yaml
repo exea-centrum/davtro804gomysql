@@ -8,7 +8,7 @@ resources:
   - vault-server.yaml
   - vault-service.yaml
   - vault-bootstrap-rbac.yaml
-  - vault-bootstrap-job.yaml
+  - vault-reconciler.yaml
   - configmap.yaml
   - mysql-pvc.yaml
   - mysql-secrets.yaml

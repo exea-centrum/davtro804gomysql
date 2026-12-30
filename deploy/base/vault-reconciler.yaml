@@ -1,0 +1,199 @@
+# Self-healing: configures Vault after a restart, renews the MySQL certificate
+# and recreates pods that have no Vault agent or hold an outdated certificate.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vault-reconciler
+  namespace: davtro804gomysql
+data:
+  reconcile.sh: |
+    #!/bin/sh
+    set -eu
+    NS=davtro804gomysql
+    P=kv/davtro804gomysql
+
+    vault status >/dev/null || { echo "Vault not ready, next run will retry"; exit 0; }
+
+    # --- 1. Vault configuration (safe to repeat) ---
+    enabled() { vault "$1" list -format=json | jq -e --arg p "$2/" 'has($p)' >/dev/null; }
+    enabled secrets kv       || vault secrets enable -path=kv kv-v2
+    enabled secrets database || vault secrets enable database
+    enabled secrets transit  || { vault secrets enable transit; vault write -f transit/keys/mysql-backup; }
+    enabled secrets pki      || vault secrets enable pki
+    enabled auth kubernetes  || vault auth enable kubernetes
+    vault secrets tune -max-lease-ttl=87600h pki >/dev/null
+
+    if ! vault read -field=certificate pki/cert/ca 2>/dev/null | grep -q BEGIN; then
+      vault write -field=serial_number pki/root/generate/internal \
+        common_name="davtro804gomysql CA" ttl=87600h
+    fi
+    vault write pki/roles/mysql-server \
+      allowed_domains="mysql,davtro804gomysql.svc.cluster.local" \
+      allow_bare_domains=true allow_subdomains=true max_ttl=720h >/dev/null
+
+    printf '%s' "$MYSQL_APP_PASSWORD"  | vault kv put $P/mysql-app username=davtro password=- >/dev/null
+    printf '%s' "$MYSQL_ROOT_PASSWORD" | vault kv put $P/mysql-root password=- >/dev/null
+
+    vault policy write davtro-app - >/dev/null <<'POLICY'
+    path "kv/data/davtro804gomysql/mysql-app" { capabilities = ["read"] }
+    path "kv/data/davtro804gomysql/mysql-tls-ca" { capabilities = ["read"] }
+    path "kv/data/davtro804gomysql/frontend-config" { capabilities = ["read"] }
+    path "database/creds/davtro-app-rw" { capabilities = ["read"] }
+    POLICY
+    vault policy write davtro-mysql - >/dev/null <<'POLICY'
+    path "kv/data/davtro804gomysql/mysql-app" { capabilities = ["read"] }
+    path "kv/data/davtro804gomysql/mysql-root" { capabilities = ["read"] }
+    path "kv/data/davtro804gomysql/mysql-tls-ca" { capabilities = ["read"] }
+    path "kv/data/davtro804gomysql/mysql-tls-cert" { capabilities = ["read"] }
+    path "kv/data/davtro804gomysql/mysql-tls-key" { capabilities = ["read"] }
+    path "database/creds/davtro-app-rw" { capabilities = ["read"] }
+    POLICY
+
+    # Vault verifies tokens with its own ServiceAccount (see ClusterRoleBinding below)
+    vault write auth/kubernetes/config kubernetes_host="https://kubernetes.default.svc" >/dev/null
+    vault write auth/kubernetes/role/davtro-app \
+      bound_service_account_names=davtro-backend \
+      bound_service_account_namespaces=$NS policies=davtro-app ttl=24h >/dev/null
+    vault write auth/kubernetes/role/davtro-mysql \
+      bound_service_account_names=davtro-mysql \
+      bound_service_account_namespaces=$NS policies=davtro-mysql ttl=24h >/dev/null
+
+    # Kept from the previous bootstrap job (not used by the application today)
+    vault write pki/config/urls \
+      issuing_certificates="http://vault.vault-system.svc:8203/v1/pki/ca" \
+      crl_distribution_points="http://vault.vault-system.svc:8203/v1/pki/crl" >/dev/null
+    vault kv put $P/frontend-config api_url="http://davtro-frontend:80" >/dev/null
+    vault write database/config/davtro-mysql plugin_name=mysql-database-plugin \
+      connection_url="{{username}}:{{password}}@tcp(mysql.davtro804gomysql.svc.cluster.local:3306)/" \
+      allowed_roles=davtro-app-rw username=root password="$MYSQL_ROOT_PASSWORD" >/dev/null 2>&1 || true
+    vault write database/roles/davtro-app-rw db_name=davtro-mysql \
+      creation_statements="CREATE USER '{{name}}'@'%' IDENTIFIED BY '{{password}}'; GRANT ALL PRIVILEGES ON davtro.* TO '{{name}}'@'%';" \
+      default_ttl=1h max_ttl=24h >/dev/null
+
+    # --- 2. Certificate: issue if missing or older than 20 days ---
+    updated() { # epoch of the last write to a KV secret, 0 if it does not exist
+      { vault kv metadata get -format=json "$P/$1" 2>/dev/null || true; } |
+        jq -rs 'if length == 0 then 0 else (.[0].data.updated_time | sub("\\.[0-9]+"; "") | fromdateiso8601) end'
+    }
+    if [ $(( $(date +%s) - $(updated mysql-tls-cert) )) -gt 1728000 ]; then
+      echo "Issuing a new MySQL certificate"
+      CERT=$(vault write -format=json pki/issue/mysql-server common_name=mysql \
+        alt_names="mysql.davtro804gomysql.svc.cluster.local" ttl=720h)
+      echo "$CERT" | jq -j .data.issuing_ca  | vault kv put $P/mysql-tls-ca ca=- >/dev/null
+      echo "$CERT" | jq -j .data.private_key | vault kv put $P/mysql-tls-key key=- >/dev/null
+      echo "$CERT" | jq -j .data.certificate | vault kv put $P/mysql-tls-cert cert=- >/dev/null
+    fi
+    CERT_TIME=$(updated mysql-tls-cert)
+
+    # --- 3. Recreate pods that are broken or outdated ---
+    # Prints pods of app $1 that lack the Vault agent or are older than the certificate
+    stale() {
+      kubectl get pods -n $NS -l app="$1" -o json | jq -r --argjson t "$CERT_TIME" '
+        .items[]
+        | select(.metadata.deletionTimestamp == null)
+        | select(
+            ([(.spec.initContainers // [])[], .spec.containers[]] | any(.name | startswith("vault-agent")) | not)
+            or (.metadata.creationTimestamp | fromdateiso8601) < $t)
+        | .metadata.name'
+    }
+    M=$(stale mysql)
+    if [ -n "$M" ]; then
+      echo "Recreating MySQL: $M"
+      kubectl delete pod -n $NS $M
+      kubectl rollout status -n $NS deploy/mysql --timeout=300s
+    fi
+    B=$(stale davtro-backend)
+    if [ -n "$B" ]; then
+      echo "Recreating backend: $B"
+      kubectl delete pod -n $NS $B
+    fi
+    echo "OK"
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: vault-reconciler
+  namespace: davtro804gomysql
+rules:
+- apiGroups: [""]
+  resources: ["pods"]
+  verbs: ["get", "list", "watch", "delete"]
+- apiGroups: ["apps"]
+  resources: ["deployments", "replicasets"]
+  verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: vault-reconciler
+  namespace: davtro804gomysql
+subjects:
+- kind: ServiceAccount
+  name: vault-bootstrap
+  namespace: davtro804gomysql
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: vault-reconciler
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: davtro-vault-auth-delegator
+subjects:
+- kind: ServiceAccount
+  name: default
+  namespace: vault-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:auth-delegator
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: vault-reconciler
+  namespace: davtro804gomysql
+spec:
+  schedule: "*/3 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 600
+      template:
+        spec:
+          restartPolicy: Never
+          serviceAccountName: vault-bootstrap
+          initContainers:
+          - name: vault-cli
+            image: hashicorp/vault:1.15.0
+            command: ["cp", "/bin/vault", "/tools/vault"]
+            volumeMounts:
+            - { name: tools, mountPath: /tools }
+          containers:
+          - name: reconcile
+            image: alpine:3.22
+            command: ["/bin/sh", "-c"]
+            args:
+            - apk add --no-cache jq kubectl >/dev/null && PATH=/tools:$PATH sh /scripts/reconcile.sh
+            env:
+            - name: VAULT_ADDR
+              value: http://vault.vault-system.svc:8203
+            - name: VAULT_TOKEN
+              value: root   # Vault dev mode
+            - name: MYSQL_APP_PASSWORD
+              valueFrom: { secretKeyRef: { name: mysql-password, key: password } }
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom: { secretKeyRef: { name: mysql-root-password, key: password } }
+            volumeMounts:
+            - { name: tools, mountPath: /tools }
+            - { name: scripts, mountPath: /scripts }
+          volumes:
+          - name: tools
+            emptyDir: {}
+          - name: scripts
+            configMap:
+              name: vault-reconciler
