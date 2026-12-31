@@ -1,6 +1,6 @@
 package models
 
-// User maps from WinPro C++ structure InfoUsr (data_struct.h) — user + permissions.
+// User maps from DavTro C++ structure InfoUsr (data_struct.h) — user + permissions.
 type User struct {
 	Code    string `db:"code" json:"code"`
 	Pwd     string `db:"pwd" json:"-"`

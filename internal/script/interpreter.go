@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// Interpreter is a port of WinPro lib/INTERPR (Interpr.cpp, variable.h).
+// Interpreter is a port of DavTro lib/INTERPR (Interpr.cpp, variable.h).
 type Interpreter struct {
 	vars map[string]float64
 }

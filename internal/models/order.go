@@ -2,7 +2,7 @@ package models
 
 import "time"
 
-// Order maps from WinPro C++ structure InfoCde (commande_struct.h).
+// Order maps from DavTro C++ structure InfoCde (commande_struct.h).
 type Order struct {
 	Recno     int       `db:"recno" json:"recno"`
 	Numero    string    `db:"numero" json:"numero"`

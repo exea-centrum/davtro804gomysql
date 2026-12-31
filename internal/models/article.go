@@ -1,6 +1,6 @@
 package models
 
-// Article maps from WinPro C++ structure InfoArt (data_struct.h).
+// Article maps from DavTro C++ structure InfoArt (data_struct.h).
 type Article struct {
 	Code         string   `db:"code" json:"code"`
 	Descriptio   string   `db:"descriptio" json:"descriptio"`

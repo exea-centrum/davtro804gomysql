@@ -1,6 +1,6 @@
 package models
 
-// OptimizationPiece maps from WinPro C++ class PieceAOptimiser (BaseDlgOptimisation.h).
+// OptimizationPiece maps from DavTro C++ class PieceAOptimiser (BaseDlgOptimisation.h).
 type OptimizationPiece struct {
 	Dimension   float64 `json:"dimension"`
 	Angle1      float64 `json:"angle1"`
@@ -27,7 +27,7 @@ type OptimizationPiece struct {
 	Numero    string `db:"numero" json:"numero"`
 }
 
-// OptimizationOrder maps from WinPro C++ class InfoOptimisationCommande (infopti.h).
+// OptimizationOrder maps from DavTro C++ class InfoOptimisationCommande (infopti.h).
 type OptimizationOrder struct {
 	Recno        int64     `db:"recno" json:"recno"`
 	Cde          string    `db:"cde" json:"cde"`
@@ -44,7 +44,7 @@ type OptimizationOrder struct {
 	Accessoires  bool      `db:"accessoires" json:"accessoires"`
 }
 
-// OptimizationParams maps from WinPro C++ class ParametreOptimisation (paraopti.h).
+// OptimizationParams maps from DavTro C++ class ParametreOptimisation (paraopti.h).
 type OptimizationParams struct {
 	Largeur          float64 `db:"largeur" json:"largeur"`
 	Hauteur          float64 `db:"hauteur" json:"hauteur"`
@@ -58,7 +58,7 @@ type OptimizationParams struct {
 	Pieces   int `db:"pieces" json:"pieces"`
 }
 
-// OptimizationOutput maps from WinPro C++ class PieceASortir (BaseDlgOptimisation.h).
+// OptimizationOutput maps from DavTro C++ class PieceASortir (BaseDlgOptimisation.h).
 type OptimizationOutput struct {
 	Quantite        float64   `json:"quantite"`
 	Pu              float64   `json:"pu"`

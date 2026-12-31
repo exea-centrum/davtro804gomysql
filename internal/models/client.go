@@ -1,6 +1,6 @@
 package models
 
-// Client maps from WinPro C++ structure InfoCli (data_struct.h).
+// Client maps from DavTro C++ structure InfoCli (data_struct.h).
 type Client struct {
 	Code       string  `db:"code" json:"code"`
 	Nom        string  `db:"nom" json:"nom"`

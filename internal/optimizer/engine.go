@@ -34,7 +34,7 @@ func (e *Engine) Run(orders []models.OptimizationOrder, pieces []models.Optimiza
 		}
 
 		if e.params.Regroupement {
-			// WinPro logic: apply optimization parameters
+			// DavTro logic: apply optimization parameters
 			_ = p.Dimension
 		}
 

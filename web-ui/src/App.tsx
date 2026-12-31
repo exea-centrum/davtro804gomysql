@@ -61,7 +61,7 @@ export default function App() {
 
       <div style={{ marginTop: '24px', background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '16px', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }}>
         <h2>Optymalizacja cięcia profili</h2>
-        <p>Moduł portowany z WinPro: BaseDlgOptimisation, dlgoptim, lancopti, PREPOPTI.</p>
+        <p>Moduł portowany z DavTro: BaseDlgOptimisation, dlgoptim, lancopti, PREPOPTI.</p>
       </div>
 
       <footer style={{ marginTop: '48px', color: '#9ca3af', fontSize: '12px' }}>
